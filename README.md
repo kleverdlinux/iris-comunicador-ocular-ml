@@ -1,9 +1,17 @@
 # IRIS · Sistema de Rastreo Ocular y Comunicación Asistida con la Mirada (`PIAD-528`)
 
 Proyecto final para **SENATI – CFP Arequipa–Puno (Semestre V)**  
-**Estudiante:** Apaza Quispe, Kleverd Gabriel (`ID: 001643199`)  
 **Carrera:** Ingeniería de Software con Inteligencia Artificial  
 **Curso:** `PIAD-528` – Taller de Desarrollo de Aplicaciones con Machine Learning
+
+### Integrantes del Grupo
+| N.° | Apellidos y Nombres |
+| :---: | :--- |
+| 01 | Apaza Quispe, Kleverd Gabriel |
+| 02 | Apaza Yanqui, Gustavo Edwar |
+| 03 | Cansaya Mamani, Luis Fernando |
+| 04 | Mamani Qquelcca, Vladimir Pedro |
+| 05 | Tejada Fernández, Michel Enrique |
 
 ---
 
