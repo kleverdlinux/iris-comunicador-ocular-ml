@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>IRIS · Comunicador Asistido por Mirada — SENATI PIAD-528</title>
+  <link rel="stylesheet" href="/static/styles.css?v=6" />
+</head>
+<body>
+  <!-- Lienzo de mapa de calor en tiempo real (tecla H) -->
+  <canvas id="heatmap-canvas" aria-hidden="true"></canvas>
+
+  <!-- Reticula visual de la mirada suavizada por Kalman -->
+  <div id="gaze-cursor" aria-hidden="true">
+    <div class="cursor-ring"></div>
+    <div class="cursor-dot"></div>
+  </div>
+
+  <!-- Contenedor principal 100vw x 100vh: 4 tarjetas arriba + franja segura central + 4 tarjetas abajo -->
+  <main class="stage" id="main-stage">
+    <!-- Fila superior de botones accesibles (0% - 43%) -->
+    <section class="tile-row" id="row-top" aria-label="Fila superior de comunicación"></section>
+
+    <!-- Franja central neutra de lectura, telemetría y controles (43% - 57% — zona segura anti-clic) -->
+    <header class="center-bar" aria-label="Barra central de estado y frase hablada">
+      <!-- Modulo izquierdo: miniatura camara + telemetria del modelo -->
+      <div class="bar-left">
+        <div class="cam-box" id="cam-box">
+          <img id="cam-preview" src="/api/video_feed" alt="Vista previa facial" />
+          <button class="cam-expand-btn" id="btn-cam-expand" type="button" title="Agrandar vista de cámara en vivo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
+          <span class="cam-badge" id="face-pill">
+            <span class="status-dot" id="face-dot"></span>
+            <span id="face-text">Conectando...</span>
+          </span>
+        </div>
+        <div class="telemetry-meta">
+          <div class="brand-row">
+            <span class="brand-name">IRIS</span>
+            <span class="model-tag" id="model-tag">Ensamble Híbrido Colab</span>
+          </div>
+          <div class="stats-line">
+            <span class="mono" id="stat-fps">-- FPS</span>
+            <span class="sep">·</span>
+            <span class="mono" id="stat-ms">-- ms</span>
+            <span class="sep">·</span>
+            <span class="mono" id="stat-coords">X 0.50 · Y 0.50</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modulo central: frase activa hablada + historial reciente -->
+      <div class="bar-center">
+        <div class="phrase-row">
+          <div class="voice-bars" id="voice-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="phrase-text" id="spoken-phrase">Apunta una tarjeta y cierra los ojos 0.45 s para hablar</div>
+          <button class="icon-btn subtle" id="btn-repeat" title="Repetir última frase">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </button>
+        </div>
+        <div class="history-row" id="history-row">
+          <span class="history-empty">Historial de mensajes vacío · Zona central segura de reposo visual</span>
+        </div>
+      </div>
+
+      <!-- Modulo derecho: controles clinicos (mouse / atajos de teclado) -->
+      <div class="bar-right">
+        <button class="ctrl-btn" id="btn-board" title="Cambiar tablero de frases [Tab]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span id="board-label">1/6 · Básicas</span>
+        </button>
+
+        <button class="ctrl-btn" id="btn-calibrate" title="Calibración precisa de 13 puntos en 20 segundos [C]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+          <span>Calibrar 20 s</span>
+        </button>
+
+        <button class="ctrl-btn" id="btn-heatmap" title="Mostrar u ocultar mapa de calor de mirada [H]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Z"/><circle cx="12" cy="9" r="2.5"/></svg>
+          <span>Calor</span>
+        </button>
+
+        <button class="ctrl-btn" id="btn-metrics" title="Ver métricas entrenadas en Google Colab y ajustes [M]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Métricas</span>
+        </button>
+
+        <button class="icon-btn" id="btn-pause" title="Pausar o reanudar seguimiento [Espacio]">
+          <svg id="icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <svg id="icon-play" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </button>
+
+        <button class="icon-btn" id="btn-fullscreen" title="Pantalla completa [F11]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Fila inferior de botones accesibles (57% - 100%) -->
+    <section class="tile-row" id="row-bottom" aria-label="Fila inferior de comunicación"></section>
+  </main>
+
+  <!-- Panel lateral deslizable: Metricas reales de Google Colab + Ajustes de sensibilidad -->
+  <aside class="drawer hidden" id="metrics-drawer" aria-label="Panel de métricas y configuración">
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <span class="drawer-eyebrow">SENATI · PIAD-528 · GRUPO STITCH V13.2.0</span>
+          <h2>Métricas de Google Colab y Ajustes</h2>
+        </div>
+        <button class="icon-btn" id="btn-close-drawer" title="Cerrar panel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="kpi-grid" id="colab-kpi-grid"></div>
+
+        <div class="drawer-section">
+          <h3>Comparativa de los 5 Modelos Entrenados</h3>
+          <div class="table-wrap">
+            <table class="metrics-table" id="colab-models-table">
+              <thead>
+                <tr>
+                  <th>Modelo</th>
+                  <th>R² Prom.</th>
+                  <th>Error px</th>
+                  <th>Botón 160px</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <a class="link-btn" href="/modelos/dashboard_interactivo.html" target="_blank" rel="noopener">
+            Abrir Dashboard Interactivo Plotly de Colab
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+        </div>
+
+        <div class="drawer-section">
+          <h3>Configuración de Interacción Ocular</h3>
+
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Suavizado del cursor (Kalman + EMA)</div>
+              <div class="setting-desc">Más alto = movimiento más estable y sereno (recomendado 78%)</div>
+            </div>
+            <div class="range-wrap">
+              <input type="range" id="range-smooth" min="45" max="92" step="1" value="78" />
+              <span class="mono" id="smooth-val">78%</span>
+            </div>
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Tiempo de fijación (Dwell-click)</div>
+              <div class="setting-desc">Duración mirando un botón para activarlo con voz</div>
+            </div>
+            <div class="range-wrap">
+              <input type="range" id="range-dwell" min="700" max="2000" step="50" value="1150" />
+              <span class="mono" id="dwell-val">1.15 s</span>
+            </div>
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Clic por cierre ocular (~0.45 s) — Recomendado</div>
+              <div class="setting-desc">Evita el Toque de Midas: apunta libremente y cierra los ojos medio segundo para hablar</div>
+            </div>
+            <input type="checkbox" id="chk-blink-click" checked />
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Activación automática al fijar la vista (Dwell-click)</div>
+              <div class="setting-desc">Opcional: activa la tarjeta al mantener la mirada fija sin cerrar los ojos</div>
+            </div>
+            <input type="checkbox" id="chk-auto-dwell" />
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Pausar / reanudar con doble parpadeo rápido</div>
+              <div class="setting-desc">Dos parpadeos cortos seguidos pausan o reactivan el cursor sin usar las manos</div>
+            </div>
+            <input type="checkbox" id="chk-double-blink-pause" checked />
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Cámara web activa</div>
+              <div class="setting-desc">Cambia de cámara si usas una webcam USB externa o cámara integrada</div>
+            </div>
+            <select id="select-camera" class="setting-select">
+              <option value="0">Cámara 0 (Principal)</option>
+              <option value="1">Cámara 1 (Externa / USB)</option>
+              <option value="2">Cámara 2</option>
+            </select>
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Mejora óptica de cámara (HD + Contraluz CLAHE)</div>
+              <div class="setting-desc">Aumenta nitidez y luz en los ojos (960×720 4:3) para contrarrestar contraluz</div>
+            </div>
+            <input type="checkbox" id="chk-cam-enhance" checked />
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <div class="setting-title">Modo simulación con cursor del mouse [Tecla T]</div>
+              <div class="setting-desc">Útil para probar botones sin cámara o en presentaciones</div>
+            </div>
+            <input type="checkbox" id="chk-mouse-mode" />
+          </label>
+
+          <div class="drawer-actions">
+            <button class="action-btn secondary" id="btn-restore-colab">Restaurar Modelo Colab</button>
+            <button class="action-btn secondary" id="btn-clear-heatmap">Limpiar Mapa de Calor</button>
+            <button class="action-btn danger full" id="btn-clear-cal">Borrar calibración guardada (Nuevo usuario)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Overlay de recalibracion precisa en vivo (13 puntos / ~20 segundos) -->
+  <div class="cal-overlay hidden" id="cal-overlay" role="dialog" aria-modal="true">
+    <div class="cal-top-bar">
+      <div class="cal-status" id="cal-status">Calibración Precisa en Vivo (13 puntos)</div>
+      <button class="ctrl-btn" id="btn-cancel-cal">Cancelar [ESC]</button>
+    </div>
+
+    <div class="cal-intro" id="cal-intro">
+      <h2>Calibración Precisa en 20 Segundos (13 Puntos)</h2>
+      <p>Mantén la cabeza cómoda y quieta, y sigue cada punto verde solo con la mirada. Se filtrarán parpadeos y micro-saltos automáticamente.</p>
+      <div class="cal-countdown mono" id="cal-countdown">3</div>
+    </div>
+
+    <div class="cal-target hidden" id="cal-target">
+      <svg class="cal-ring-svg" viewBox="0 0 88 88">
+        <circle class="cal-ring-bg" cx="44" cy="44" r="38" />
+        <circle class="cal-ring-progress" id="cal-ring-progress" cx="44" cy="44" r="38" />
+      </svg>
+      <div class="cal-dot"></div>
+    </div>
+  </div>
+
+  <!-- Cuenta regresiva inicial de 10 segundos antes de activar el seguimiento -->
+  <div class="startup-overlay" id="startup-overlay" role="dialog" aria-modal="true" aria-label="Preparación inicial">
+    <div class="startup-card">
+      <div class="startup-eyebrow">IRIS · SENATI PIAD-528</div>
+      <h2>Preparando seguimiento ocular</h2>
+      <p>Acomoda tu postura frente a la cámara (puedes pulsar F11 para pantalla completa). El cursor se activará al finalizar la cuenta.</p>
+      <div class="startup-ring">
+        <svg class="startup-ring-svg" viewBox="0 0 116 116">
+          <circle class="startup-ring-bg" cx="58" cy="58" r="49" />
+          <circle class="startup-ring-progress" id="startup-ring-progress" cx="58" cy="58" r="49" />
+        </svg>
+        <span class="startup-num mono" id="startup-countdown">10</span>
+      </div>
+      <div class="startup-actions">
+        <button class="action-btn primary" id="btn-startup-now">Iniciar ahora</button>
+        <button class="action-btn secondary" id="btn-startup-cal">Calibrar 20 s</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal ampliado de camara en vivo (HD 640x360) con boton para achicar -->
+  <div class="cam-modal hidden" id="cam-modal" role="dialog" aria-modal="true" aria-label="Vista ampliada de cámara">
+    <div class="cam-modal-backdrop" id="cam-modal-backdrop"></div>
+    <div class="cam-modal-card">
+      <div class="cam-modal-header">
+        <div class="cam-modal-title-wrap">
+          <span class="status-dot" id="cam-modal-dot"></span>
+          <h3>IRIS · Cámara en Vivo (HD 960×720)</h3>
+          <span class="cam-modal-pill" id="cam-modal-status">Conectando...</span>
+        </div>
+        <button class="ctrl-btn" id="btn-cam-minimize" type="button" title="Volver al tamaño normal [ESC]">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          <span>Achicar</span>
+        </button>
+      </div>
+      <div class="cam-modal-video">
+        <img id="cam-modal-preview" alt="Cámara ampliada en vivo" />
+      </div>
+      <div class="cam-modal-footer">
+        <span class="mono" id="cam-modal-meta">-- FPS · --</span>
+        <span>Pulsa Achicar o ESC para volver al comunicador</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Indicador de pausa activa -->
+  <div class="pause-banner hidden" id="pause-banner">Seguimiento en pausa · Parpadea 2 veces rápido o pulsa Espacio para reanudar</div>
+
+  <!-- Notificacion flotante discreta -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="/static/app.js?v=8"></script>
+</body>
+</html>

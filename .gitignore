@@ -1,0 +1,15 @@
+# Entorno virtual Python y cachés
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Carpeta temporal de imágenes armadas para el informe Word
+evidencias_informe/
+
+# Archivos del sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

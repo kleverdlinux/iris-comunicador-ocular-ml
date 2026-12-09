@@ -1,0 +1,96 @@
+{
+  "dataset_samples_clean": 2393,
+  "n_points": 25,
+  "screen_ref": [
+    1920,
+    1080
+  ],
+  "ridge_5fold_cv_r2": {
+    "x": 0.991821014881134,
+    "y": 0.9963016629219055,
+    "avg": 0.9940613389015198
+  },
+  "best_model": {
+    "modelo": "5. Ensamble Híbrido (Ridge 35% + Sequential 65%)",
+    "r2_promedio": 0.9959233999252319,
+    "r2_x": 0.9940031170845032,
+    "r2_y": 0.9978436827659607,
+    "mse": 0.00035996874794363976,
+    "rmse": 0.018972842379138655,
+    "mae": 0.01312677375972271,
+    "error_medio_px": 35.34806823730469,
+    "error_mediano_px": 26.849292755126953,
+    "error_pct_pantalla": 1.6046100048026846,
+    "acierto_boton_160px_pct": 99.72144846796658
+  },
+  "all_models": [
+    {
+      "modelo": "5. Ensamble Híbrido (Ridge 35% + Sequential 65%)",
+      "r2_promedio": 0.9959233999252319,
+      "r2_x": 0.9940031170845032,
+      "r2_y": 0.9978436827659607,
+      "mse": 0.00035996874794363976,
+      "rmse": 0.018972842379138655,
+      "mae": 0.01312677375972271,
+      "error_medio_px": 35.34806823730469,
+      "error_mediano_px": 26.849292755126953,
+      "error_pct_pantalla": 1.6046100048026846,
+      "acierto_boton_160px_pct": 99.72144846796658
+    },
+    {
+      "modelo": "3. Red Neuronal Keras Sequential",
+      "r2_promedio": 0.9950780868530273,
+      "r2_x": 0.9927591681480408,
+      "r2_y": 0.9973970055580139,
+      "mse": 0.00043461163295432925,
+      "rmse": 0.020847341148317433,
+      "mae": 0.013655338436365128,
+      "error_medio_px": 37.84186935424805,
+      "error_mediano_px": 26.485179901123047,
+      "error_pct_pantalla": 1.717815014228392,
+      "acierto_boton_160px_pct": 98.32869080779945
+    },
+    {
+      "modelo": "1. Regresión Lineal Múltiple",
+      "r2_promedio": 0.9941517412662506,
+      "r2_x": 0.9920842051506042,
+      "r2_y": 0.996219277381897,
+      "mse": 0.0005163790774531662,
+      "rmse": 0.022723975828476104,
+      "mae": 0.017411617562174797,
+      "error_medio_px": 45.31977462768555,
+      "error_mediano_px": 41.35076141357422,
+      "error_pct_pantalla": 2.0572712280441623,
+      "acierto_boton_160px_pct": 99.72144846796658
+    },
+    {
+      "modelo": "2. Regresión Ridge L2 (alpha=0.1)",
+      "r2_promedio": 0.9936791956424713,
+      "r2_x": 0.9909321069717407,
+      "r2_y": 0.9964262843132019,
+      "mse": 0.0005581254372373223,
+      "rmse": 0.023624678563682562,
+      "mae": 0.017954062670469284,
+      "error_medio_px": 47.31698226928711,
+      "error_mediano_px": 38.74908447265625,
+      "error_pct_pantalla": 2.1479335609093,
+      "acierto_boton_160px_pct": 98.60724233983287
+    },
+    {
+      "modelo": "4. Red Neuronal Keras Functional (Wide&Deep)",
+      "r2_promedio": 0.9904006719589233,
+      "r2_x": 0.9886159300804138,
+      "r2_y": 0.9921854138374329,
+      "mse": 0.0008475050562992692,
+      "rmse": 0.0291119400985106,
+      "mae": 0.02181478589773178,
+      "error_medio_px": 54.3314094543457,
+      "error_mediano_px": 45.81514358520508,
+      "error_pct_pantalla": 2.4663504604591546,
+      "acierto_boton_160px_pct": 96.65738161559888
+    }
+  ],
+  "communicator_6btn_accuracy_pct": 97.56944444444444,
+  "tflite_ms": 0.15827596999997695,
+  "tflite_max_diff": 1.1920928955078125e-07
+}
